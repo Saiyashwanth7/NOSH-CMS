@@ -6,13 +6,11 @@ function Published() {
     const [publishedDishes, setPublishedDishes] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        loadPublishedDishes();
-    }, []);
-
-    const loadPublishedDishes = async () => {
+    // Load published dishes function
+    const loadPublishedDishes = async (showLoader = false) => {
         try {
-            setLoading(true);
+            if (showLoader) setLoading(true); // Only show loader on first load
+            
             const data = await fetchDishes();
             // Filter only published dishes
             const published = data.filter(dish => dish.isPublished === true);
@@ -20,9 +18,22 @@ function Published() {
         } catch (error) {
             console.error('Error loading published dishes:', error);
         } finally {
-            setLoading(false);
+            if (showLoader) setLoading(false);
         }
     };
+
+    useEffect(() => {
+        // Initial load with spinner
+        loadPublishedDishes(true);
+        
+        // 🔥 Silent refresh every 5 seconds
+        const interval = setInterval(() => {
+            loadPublishedDishes(false); // No spinner, just updates data
+        }, 5000);
+        
+        // Cleanup
+        return () => clearInterval(interval);
+    }, []);
 
     if (loading) {
         return <div className="loading">Loading published dishes...</div>;
@@ -44,7 +55,7 @@ function Published() {
                     <DishCard 
                         dish={dish} 
                         key={dish.dishId}
-                        onUpdate={loadPublishedDishes}
+                        onUpdate={() => loadPublishedDishes(false)}
                     />
                 ))}
             </div>

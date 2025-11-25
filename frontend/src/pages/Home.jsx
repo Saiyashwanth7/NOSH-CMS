@@ -1,96 +1,72 @@
-import DishCard from "../components/DishCard"
-import { useState, useEffect } from "react"
-import '../navbar.css'
-import { fetchDishes } from "../services/api"
+import { useState, useEffect } from "react";
+import { fetchDishes } from "../services/api";
+import DishCard from "../components/DishCard";
 
 function Home() {
-    const [searchquery, setSrchquery] = useState("")
-    const [dish_list, setDishList] = useState([])
-    const [err, setErr] = useState(null)
-    const [loading, setLoading] = useState(true)
+    const [dishes, setDishes] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [searchquery, setSrchquery] = useState("");
 
-    // 🔥 Extract this as a separate function so DishCard can call it
-    const loadDishes = async () => {
+    // Load dishes function
+    const loadDishes = async (showLoader = false) => {
         try {
-            setLoading(true)
-            const fetching_dishes = await fetchDishes()
-            setDishList(fetching_dishes)
-            setErr(null)
+            if (showLoader) setLoading(true); // Only show loader on first load
+            
+            const data = await fetchDishes();
+            setDishes(data);
         } catch (error) {
-            console.error("Failed to fetch dishes:", error)
-            setErr("Failed to load dishes. Make sure your backend is running on port 8000.")
+            console.error('Error loading dishes:', error);
         } finally {
-            setLoading(false)
+            if (showLoader) setLoading(false);
         }
-    }
+    };
 
     useEffect(() => {
-        loadDishes()  // Call it on mount
-    }, [])
+        // Initial load with spinner
+        loadDishes(true);
+        
+        // 🔥 Silent refresh every 5 seconds
+        const interval = setInterval(() => {
+            loadDishes(false); // No spinner, just updates data
+        }, 5000);
+        
+        // Cleanup
+        return () => clearInterval(interval);
+    }, []);
 
-    const handlesearchquery = (e) => {
-        e.preventDefault()
-    }
-
-    const filteredDishes = dish_list.filter(dish =>
+    // Filter dishes (search query is preserved!)
+    const filteredDishes = dishes.filter(dish =>
         dish.dishName.toLowerCase().includes(searchquery.toLowerCase())
-    )
+    );
 
     if (loading) {
-        return (
-            <div className="loading">
-                <p>Loading dishes...</p>
-            </div>
-        )
-    }
-
-    if (err) {
-        return (
-            <div className="empty-state">
-                <p style={{ color: 'red' }}>{err}</p>
-                <button 
-                    onClick={loadDishes}  // 🔥 Call loadDishes instead of reload
-                    className="search-button"
-                    style={{ marginTop: '1rem' }}
-                >
-                    Retry
-                </button>
-            </div>
-        )
+        return <div className="loading">Loading dishes...</div>;
     }
 
     return (
-        <>
-            <div className="home">
-                <form className="search-form" onSubmit={handlesearchquery}>
-                    <input 
-                        type="text" 
-                        placeholder="Search for dishes..." 
-                        className="search-input" 
-                        value={searchquery}
-                        onChange={(e) => setSrchquery(e.target.value)}
-                    />
-                    <button type="submit" className="search-button">Search</button>
-                </form>
+        <div className="home">
+            <form className="search-form" onSubmit={(e) => e.preventDefault()}>
+                <input 
+                    type="text" 
+                    placeholder="Search for dishes..." 
+                    className="search-input" 
+                    value={searchquery}
+                    onChange={(e) => setSrchquery(e.target.value)}
+                    // ✅ Search input is NOT affected by polling!
+                />
+            </form>
 
-                {filteredDishes.length === 0 ? (
-                    <div className="empty-state">
-                        <p>No dishes found matching "{searchquery}"</p>
-                    </div>
-                ) : (
-                    <div className="dish-grid">
-                        {filteredDishes.map((dish) => (
-                            <DishCard 
-                                dish={dish} 
-                                key={dish.dishId}
-                                onUpdate={loadDishes}  // 🔥 Pass refresh function
-                            />
-                        ))}
-                    </div>
-                )}
+            <div className="dish-grid">
+                {filteredDishes.map((dish) => (
+                    <DishCard 
+                        dish={dish} 
+                        key={dish.dishId}
+                        onUpdate={() => loadDishes(false)}
+                    />
+                ))}
             </div>
-        </>
-    )
+        </div>
+    );
 }
 
-export default Home
+export default Home;

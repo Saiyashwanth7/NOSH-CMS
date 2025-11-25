@@ -2,6 +2,7 @@ from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware  # ← ADD THIS IMPORT
 from database import Base, engine, LocalSession
 from sqlalchemy.orm import Session
+import socketio
 import models
 from typing import *
 from models import DashBoard
